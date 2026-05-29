@@ -1,0 +1,124 @@
+# Local development — self-contained, no pre-built image or remote env files required.
+# Builds the backend from source and mounts code for live reload.
+#
+# Usage (run from repo root):
+#   docker compose -f infrastructure/docker-compose.local.yml up --build -d
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-base: &backend-base
+  build:
+    context: ../backend
+    dockerfile: Dockerfile
+  volumes:
+    - ../backend/src:/app
+    - ../backend/pyproject.toml:/app/pyproject.toml:ro
+    - ../backend/uv.lock:/app/uv.lock:ro
+    - local-backend-venv:/venv
+  env_file:
+    - ../backend/.env
+  networks:
+    - med_schedule_local_network
+  logging: *default-logging
+
+services:
+  migrate:
+    <<: *backend-base
+    container_name: med_schedule_local_migrate
+    command: ["echo", "[migrate] init complete"]
+    restart: "no"
+    environment:
+      UV_PROJECT_ENVIRONMENT: /venv
+    depends_on:
+      database:
+        condition: service_healthy
+
+  backend:
+    <<: *backend-base
+    container_name: med_schedule_local_backend
+    environment:
+      UV_PROJECT_ENVIRONMENT: /venv
+      # Suppress init steps — migrate service already handled them.
+      RUN_MAKEMIGRATIONS: "false"
+      CREATE_SUPERUSER: "false"
+      SEED_DATA: "false"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  database:
+    container_name: med_schedule_local_db
+    image: postgres:17
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    env_file:
+      - ./envs/database.env
+    volumes:
+      - local-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d med_schedule"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - med_schedule_local_network
+    logging: *default-logging
+
+  redis:
+    container_name: med_schedule_local_redis
+    image: redis:latest
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - local-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - med_schedule_local_network
+    logging: *default-logging
+
+  frontend:
+    container_name: med_schedule_local_frontend
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../frontend/.env.local
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - med_schedule_local_network
+    logging: *default-logging
+
+networks:
+  med_schedule_local_network:
+    driver: bridge
+
+volumes:
+  local-db-data:
+  local-redis-data:
+  local-backend-venv:

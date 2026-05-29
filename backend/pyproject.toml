@@ -1,0 +1,20 @@
+[project]
+name = "med-schedule"
+version = "0.1.0"
+description = "This project simulates a component of a clinic's medical information system: scheduling a patient's appointment with a doctor. Server-side uses Django + DRF; front-end uses Next.js."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "python-decouple",
+    "django",
+    "djangorestframework",
+    "djangorestframework-simplejwt",
+    "django-cors-headers",
+    "django-filter",
+    "drf-spectacular",
+    "psycopg2-binary",
+    "gunicorn",
+    "loguru",
+    "dependency-injector",
+    "redis",
+]

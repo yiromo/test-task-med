@@ -1,0 +1,74 @@
+# Dev environment override.
+# Usage (CI/CD):
+#   docker compose \
+#     -f infrastructure/docker-compose.yml \
+#     -f infrastructure/docker-compose.dev.yml up
+
+services:
+  migrate:
+    container_name: med_schedule_dev_migrate
+    image: ${CI_REGISTRY_IMAGE}:dev-${TAG:-latest}
+    env_file:
+      - ~/envs/dev/backend.env
+    networks:
+      - med_schedule_dev_network
+
+  backend:
+    container_name: med_schedule_dev_backend
+    image: ${CI_REGISTRY_IMAGE}:dev-${TAG:-latest}
+    ports:
+      - "8001:8000"
+    env_file:
+      - ~/envs/dev/backend.env
+    networks:
+      - med_schedule_dev_network
+
+  database:
+    container_name: med_schedule_dev_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - dev-db-data:/var/lib/postgresql/data
+    env_file:
+      - ~/envs/dev/database.env
+    networks:
+      - med_schedule_dev_network
+
+  pg_admin:
+    container_name: med_schedule_dev_pgadmin
+    ports:
+      - "5051:5051"
+    env_file:
+      - ~/envs/dev/pgadmin.env
+    volumes:
+      - dev-pgadmin-data:/var/lib/pgadmin
+    networks:
+      - med_schedule_dev_network
+
+  redis:
+    container_name: med_schedule_dev_redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - dev-redis-data:/data
+    networks:
+      - med_schedule_dev_network
+
+  frontend:
+    container_name: med_schedule_dev_frontend
+    image: ${CI_REGISTRY_IMAGE_FRONTEND}:dev-${TAG:-latest}
+    ports:
+      - "3001:3000"
+    env_file:
+      - ~/envs/dev/frontend.env
+    networks:
+      - med_schedule_dev_network
+
+networks:
+  med_schedule_dev_network:
+    driver: bridge
+
+volumes:
+  dev-db-data:
+  dev-pgadmin-data:
+  dev-redis-data:

@@ -1,0 +1,76 @@
+# Base orchestration skeleton.
+# Never run this file directly — always combine with an environment override:
+#   docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-compose.dev.yml up
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  migrate:
+    image: ${CI_REGISTRY_IMAGE}:${TAG:-latest}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        uv run python manage.py makemigrations --no-input &&
+        uv run python manage.py migrate --no-input
+    restart: "no"
+    environment:
+      POSTGRES_HOST: database
+    depends_on:
+      database:
+        condition: service_healthy
+    logging: *default-logging
+
+  backend:
+    image: ${CI_REGISTRY_IMAGE}:${TAG:-latest}
+    restart: always
+    environment:
+      POSTGRES_HOST: database
+      REDIS_HOST: redis
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging: *default-logging
+
+  database:
+    image: postgres:17
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pg_admin:
+    image: dpage/pgadmin4:latest
+    restart: always
+    logging: *default-logging
+
+  redis:
+    image: redis:latest
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    image: ${CI_REGISTRY_IMAGE_FRONTEND}:${TAG:-latest}
+    restart: always
+    logging: *default-logging
