@@ -9,15 +9,21 @@ from apps.scheduling.models import Appointment, Clinic, Doctor, Slot
 APPOINTMENT_URL = "/api/v1/appointments/"
 
 
-def make_booking_payload(slot_id: int, name: str = "John Doe", phone: str = "+79001234567") -> str:
-    return json.dumps({"slot_id": slot_id, "patient_name": name, "patient_phone": phone})
+def make_booking_payload(
+    slot_id: int, name: str = "John Doe", phone: str = "+79001234567"
+) -> str:
+    return json.dumps(
+        {"slot_id": slot_id, "patient_name": name, "patient_phone": phone}
+    )
 
 
 class BookSlotTests(TestCase):
     def setUp(self) -> None:
         self.client = Client()
         self.clinic = Clinic.objects.create(name="Test Clinic")
-        doctor = Doctor.objects.create(clinic=self.clinic, name="Dr. Smith", specialization="General")
+        doctor = Doctor.objects.create(
+            clinic=self.clinic, name="Dr. Smith", specialization="General"
+        )
         self.slot = Slot.objects.create(
             doctor=doctor,
             start_time=timezone.now() + timezone.timedelta(days=1),
@@ -64,7 +70,13 @@ class BookSlotTests(TestCase):
     def test_invalid_phone_returns_400(self) -> None:
         response = self.client.post(
             APPOINTMENT_URL,
-            data=json.dumps({"slot_id": self.slot.id, "patient_name": "Jane", "patient_phone": "bad-phone"}),
+            data=json.dumps(
+                {
+                    "slot_id": self.slot.id,
+                    "patient_name": "Jane",
+                    "patient_phone": "bad-phone",
+                }
+            ),
             content_type="application/json",
             HTTP_CLINIC_ID=str(self.clinic.id),
         )

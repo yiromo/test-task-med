@@ -5,8 +5,16 @@ from django.db.utils import OperationalError
 
 from apps.scheduling.dto import SlotDTO, AppointmentDTO, DoctorDTO
 from apps.scheduling.enums import SlotStatus
-from apps.scheduling.exceptions import SlotAlreadyBookedError, SlotLockError, SlotNotFoundError
-from apps.scheduling.repositories.interfaces import IDoctorRepository, IAppointmentRepository, ISlotRepository
+from apps.scheduling.exceptions import (
+    SlotAlreadyBookedError,
+    SlotLockError,
+    SlotNotFoundError,
+)
+from apps.scheduling.repositories.interfaces import (
+    IDoctorRepository,
+    IAppointmentRepository,
+    ISlotRepository,
+)
 
 
 class SchedulingService:
@@ -23,8 +31,12 @@ class SchedulingService:
     def get_doctors(self, clinic_id: int) -> list[DoctorDTO]:
         return self._doctor_repo.get_by_clinic(clinic_id)
 
-    def get_slots(self, doctor_id: int, clinic_id: int, query_date: date) -> list[SlotDTO]:
-        return self._slot_repo.get_slots_by_doctor_and_date(doctor_id, clinic_id, query_date)
+    def get_slots(
+        self, doctor_id: int, clinic_id: int, query_date: date
+    ) -> list[SlotDTO]:
+        return self._slot_repo.get_slots_by_doctor_and_date(
+            doctor_id, clinic_id, query_date
+        )
 
     @transaction.atomic
     def book_slot(

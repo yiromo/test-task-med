@@ -51,7 +51,9 @@ class RedisClient(CacheInterface):
             logger.error(f"Error getting value from Redis for key '{key}': {e}")
             return None
 
-    def set(self, key: str, value: Union[str, dict, list], expiry: Optional[int] = None) -> bool:
+    def set(
+        self, key: str, value: Union[str, dict, list], expiry: Optional[int] = None
+    ) -> bool:
         try:
             if isinstance(value, (dict, list)):
                 value = json.dumps(value, ensure_ascii=False)

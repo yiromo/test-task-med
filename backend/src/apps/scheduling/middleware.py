@@ -11,7 +11,9 @@ class ClinicMiddleware:
             try:
                 request.clinic_id = int(raw)
             except ValueError:
-                return JsonResponse({"detail": "Clinic-Id header must be an integer."}, status=400)
+                return JsonResponse(
+                    {"detail": "Clinic-Id header must be an integer."}, status=400
+                )
         else:
             request.clinic_id = None
         return self._get_response(request)

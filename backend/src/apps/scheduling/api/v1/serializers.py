@@ -25,7 +25,9 @@ class AppointmentCreateSerializer(serializers.Serializer):
 
     def validate_patient_phone(self, value: str) -> str:
         if not PHONE_RE.match(value):
-            raise serializers.ValidationError("Enter a valid phone number (e.g. +79001234567).")
+            raise serializers.ValidationError(
+                "Enter a valid phone number (e.g. +79001234567)."
+            )
         return value
 
 

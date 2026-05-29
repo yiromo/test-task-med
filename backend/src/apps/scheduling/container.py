@@ -1,6 +1,10 @@
 from dependency_injector import containers, providers
 
-from apps.scheduling.repositories.scheduling_repository import AppointmentRepository, DoctorRepository, SlotRepository
+from apps.scheduling.repositories.scheduling_repository import (
+    AppointmentRepository,
+    DoctorRepository,
+    SlotRepository,
+)
 from apps.scheduling.services.scheduling_service import SchedulingService
 
 

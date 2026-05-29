@@ -6,10 +6,19 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.scheduling.container import SchedulingContainer
-from apps.scheduling.exceptions import SlotAlreadyBookedError, SlotLockError, SlotNotFoundError
+from apps.scheduling.exceptions import (
+    SlotAlreadyBookedError,
+    SlotLockError,
+    SlotNotFoundError,
+)
 from apps.scheduling.permissions import ClinicRequired
 
-from .serializers import AppointmentCreateSerializer, AppointmentResponseSerializer, DoctorSerializer, SlotSerializer
+from .serializers import (
+    AppointmentCreateSerializer,
+    AppointmentResponseSerializer,
+    DoctorSerializer,
+    SlotSerializer,
+)
 
 
 class DoctorListView(APIView):
@@ -26,18 +35,28 @@ class SlotListView(APIView):
     permission_classes = [ClinicRequired]
 
     @extend_schema(
-        parameters=[OpenApiParameter("date", str, description="Date in YYYY-MM-DD format", required=True)],
+        parameters=[
+            OpenApiParameter(
+                "date", str, description="Date in YYYY-MM-DD format", required=True
+            )
+        ],
         responses={200: SlotSerializer(many=True)},
     )
     def get(self, request, doctor_id: int) -> Response:
         date_str = request.query_params.get("date")
         if not date_str:
-            return Response({"detail": "`date` query param is required (YYYY-MM-DD)."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": "`date` query param is required (YYYY-MM-DD)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
             query_date = datetime.strptime(date_str, "%Y-%m-%d").date()
         except ValueError:
-            return Response({"detail": "Invalid date format. Use YYYY-MM-DD."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": "Invalid date format. Use YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         service = SchedulingContainer.scheduling_service()
         slots = service.get_slots(doctor_id, request.clinic_id, query_date)
@@ -68,4 +87,7 @@ class AppointmentCreateView(APIView):
         except (SlotAlreadyBookedError, SlotLockError) as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
 
-        return Response(AppointmentResponseSerializer(appointment).data, status=status.HTTP_201_CREATED)
+        return Response(
+            AppointmentResponseSerializer(appointment).data,
+            status=status.HTTP_201_CREATED,
+        )

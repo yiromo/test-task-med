@@ -15,14 +15,14 @@ class DoctorRepository(IDoctorRepository):
 
 
 class SlotRepository(ISlotRepository):
-    def get_slots_by_doctor_and_date(self, doctor_id: int, clinic_id: int, query_date: date) -> list[SlotDTO]:
-        slots = (
-            Slot.objects.filter(
-                doctor_id=doctor_id,
-                doctor__clinic_id=clinic_id,
-                start_time__date=query_date,
-            ).order_by("start_time")
-        )
+    def get_slots_by_doctor_and_date(
+        self, doctor_id: int, clinic_id: int, query_date: date
+    ) -> list[SlotDTO]:
+        slots = Slot.objects.filter(
+            doctor_id=doctor_id,
+            doctor__clinic_id=clinic_id,
+            start_time__date=query_date,
+        ).order_by("start_time")
         return [
             SlotDTO(
                 id=s.id,
@@ -42,7 +42,9 @@ class SlotRepository(ISlotRepository):
 
 
 class AppointmentRepository(IAppointmentRepository):
-    def create(self, slot_id: int, patient_name: str, patient_phone: str) -> AppointmentDTO:
+    def create(
+        self, slot_id: int, patient_name: str, patient_phone: str
+    ) -> AppointmentDTO:
         appointment = Appointment.objects.create(
             slot_id=slot_id,
             patient_name=patient_name,

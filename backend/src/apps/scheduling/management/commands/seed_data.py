@@ -29,9 +29,18 @@ PATIENTS = [
 ]
 
 SLOT_TIMES = [
-    time(9, 0), time(9, 30), time(10, 0), time(10, 30),
-    time(11, 0), time(11, 30), time(14, 0), time(14, 30),
-    time(15, 0), time(15, 30), time(16, 0), time(16, 30),
+    time(9, 0),
+    time(9, 30),
+    time(10, 0),
+    time(10, 30),
+    time(11, 0),
+    time(11, 30),
+    time(14, 0),
+    time(14, 30),
+    time(15, 0),
+    time(15, 30),
+    time(16, 0),
+    time(16, 30),
 ]
 
 BOOKED_RATIO = 0.4
@@ -43,7 +52,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options) -> None:
         if Doctor.objects.exists():
-            self.stdout.write(self.style.WARNING("[seed_data] Data already exists — skipping."))
+            self.stdout.write(
+                self.style.WARNING("[seed_data] Data already exists — skipping.")
+            )
             return
 
         clinic = Clinic.objects.create(name="City Medical Center")
@@ -56,7 +67,9 @@ class Command(BaseCommand):
 
         for doctor_data in DOCTORS:
             doctor = Doctor.objects.create(clinic=clinic, **doctor_data)
-            self.stdout.write(f"[seed_data]   Doctor: {doctor.name} — {doctor.specialization}")
+            self.stdout.write(
+                f"[seed_data]   Doctor: {doctor.name} — {doctor.specialization}"
+            )
 
             booked = free = 0
             for offset in range(DAYS_AHEAD):
@@ -73,11 +86,15 @@ class Command(BaseCommand):
                         name, phone = next(patient_iter)
                         slot.status = SlotStatus.BUSY
                         slot.save(update_fields=["status"])
-                        Appointment.objects.create(slot=slot, patient_name=name, patient_phone=phone)
+                        Appointment.objects.create(
+                            slot=slot, patient_name=name, patient_phone=phone
+                        )
                         booked += 1
                     else:
                         free += 1
 
-            self.stdout.write(f"             {booked} booked, {free} free slots created")
+            self.stdout.write(
+                f"             {booked} booked, {free} free slots created"
+            )
 
         self.stdout.write(self.style.SUCCESS("[seed_data] Done."))
